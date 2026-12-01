@@ -6,84 +6,144 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#0b0d12">
+  <meta name="apple-mobile-web-app-title" content="Controller">
+  <meta name="theme-color" content="#000000">
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
   <title>Phone Controller</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="pad"></div>
+  <div id="empty" class="hidden">Empty layout — tap <b>Add</b> to place controls</div>
 
   <div id="status">
-    <span id="dot"></span><span id="statusText">Connecting…</span>
-    <button id="gear" aria-label="Settings">⚙</button>
+    <span id="dot"></span>
+    <span id="statusText">Connecting</span>
+    <span id="ping" class="hidden"></span>
+    <button id="gear" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
   </div>
 
+  <div id="toast"></div>
+
+  <!-- layout builder -->
   <div id="editLayer" class="hidden">
     <div id="editBar">
-      <span>Drag to move · tap to select</span>
-      <button id="eSmaller">−</button>
-      <button id="eBigger">+</button>
-      <button id="eReset">Reset</button>
-      <button id="eDone">Done</button>
+      <span id="eTitle" class="e-title"></span>
+      <span class="e-sep"></span>
+      <button id="eAdd" class="e-btn accent" aria-label="Add control">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add</span>
+      </button>
+      <span class="e-sel">
+        <button id="eSmaller" class="e-btn" aria-label="Smaller"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="eBigger" class="e-btn" aria-label="Bigger"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="eRename" class="e-btn" aria-label="Rename"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg></button>
+        <button id="eDelete" class="e-btn danger" aria-label="Delete"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 12h9l1-12"/></svg></button>
+      </span>
+      <button id="eReset" class="e-btn" aria-label="Reset positions"><svg class="ico" viewBox="0 0 24 24"><path d="M8 8H4V4"/><path d="M4.5 8A8 8 0 1 1 6 17"/></svg></button>
+      <button id="eDone" class="e-btn primary">Done</button>
     </div>
   </div>
 
-  <div id="rotate">Rotate your phone to landscape ↻</div>
+  <div id="palette" class="overlay sheet hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2>Add a control</h2>
+        <button id="paletteClose" class="ghost">Close</button>
+      </div>
+      <div id="paletteGrid"></div>
+    </div>
+  </div>
+
+  <div id="rotate">
+    <div class="rot-icon"></div>
+    <p>Rotate to landscape</p>
+  </div>
 
   <div id="start" class="overlay">
-    <div class="card">
-      <h1>Phone Controller</h1>
-      <p>Pick a layout, then tap Start.</p>
-      <div class="choices">
-        <button data-layout="pad">🎮 Gamepad</button>
-        <button data-layout="fifa">⚽ Football</button>
-        <button data-layout="f1">🏎 Racing</button>
+    <div class="card start-card">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Controller</h1>
+          <p class="tag"><span id="startDot" class="mini-dot"></span><span id="startConn">Looking for your PC…</span></p>
+        </div>
       </div>
-      <p class="hint">Gamepad: a full Xbox controller for any game. Racing: hold the phone like a steering wheel; tap the wheel to re-centre.</p>
+      <div id="tiles" class="tiles"></div>
     </div>
   </div>
 
   <div id="settings" class="overlay hidden">
     <div class="card">
-      <h2>Settings</h2>
-      <label>Layout
-        <select id="sLayout"><option value="pad">Gamepad (all games)</option><option value="fifa">Football</option><option value="f1">Racing (tilt)</option></select>
-      </label>
-      <p class="hint">Football</p>
-      <label>Dash button
-        <select id="sSprintMode">
-          <option value="hold">Hold (slide thumb onto Pass/Shoot, PES style)</option>
-          <option value="toggle">Tap to toggle on/off</option>
-        </select>
-      </label>
-      <label class="row"><input id="sStickSprint" type="checkbox"> Push move stick past ring to sprint</label>
-      <p class="hint">Racing</p>
-      <label>Pedals
-        <select id="sPedal">
-          <option value="slide">Touch = full, slide down to ease off</option>
-          <option value="position">Higher on the pedal = more</option>
-        </select>
-      </label>
-      <label>Steering curve: <b id="vCurve"></b> <span class="hint">(1 = linear, higher = finer near centre)</span>
-        <input id="sCurve" type="range" min="1" max="2.5" step="0.1">
-      </label>
-      <label>Steering range: <b id="vRange"></b>°
-        <input id="sRange" type="range" min="15" max="90" step="1">
-      </label>
-      <label>Steering deadzone: <b id="vDead"></b>°
-        <input id="sDead" type="range" min="0" max="10" step="0.5">
-      </label>
-      <label>Steering smoothing: <b id="vSmooth"></b>
-        <input id="sSmooth" type="range" min="0" max="0.9" step="0.05">
-      </label>
-      <label class="row"><input id="sInvert" type="checkbox"> Invert steering</label>
-      <label class="row"><input id="sHaptic" type="checkbox"> Vibrate on button press</label>
-      <label class="row"><input id="sRumble" type="checkbox"> Game rumble (Android)</label>
-      <div class="choices">
-        <button id="edit">Edit layout</button>
-        <button id="recenter">Re-centre steering</button>
-        <button id="close">Done</button>
+      <div class="card-head">
+        <h2>Settings</h2>
+        <button id="close" class="primary">Done</button>
+      </div>
+
+      <div class="group">
+        <h3>Layout</h3>
+        <div class="row-box">
+          <select id="sLayout"></select>
+          <div class="actions">
+            <button id="edit">Customise</button>
+            <button id="newLayout">New</button>
+            <button id="dupLayout">Duplicate</button>
+          </div>
+          <div id="userActions" class="actions hidden">
+            <button id="renameLayout">Rename</button>
+            <button id="deleteLayout" class="danger">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Football</h3>
+        <div class="row-box">
+          <label class="field"><span>Dash button</span>
+            <select id="sSprintMode">
+              <option value="hold">Hold — slide onto Pass/Shoot</option>
+              <option value="toggle">Tap to toggle</option>
+            </select>
+          </label>
+          <label class="switch"><span>Push move stick past ring to sprint</span><input id="sStickSprint" type="checkbox"><i></i></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Racing</h3>
+        <div class="row-box">
+          <label class="field"><span>Pedals</span>
+            <select id="sPedal">
+              <option value="slide">Touch = full, slide down to ease off</option>
+              <option value="position">Higher on the pedal = more</option>
+            </select>
+          </label>
+          <label class="field"><span>Steering range <b id="vRange"></b>°</span>
+            <input id="sRange" type="range" min="15" max="90" step="1">
+          </label>
+          <label class="field"><span>Steering curve <b id="vCurve"></b><em>higher = calmer centre</em></span>
+            <input id="sCurve" type="range" min="1" max="2.5" step="0.1">
+          </label>
+          <label class="field"><span>Deadzone <b id="vDead"></b>°</span>
+            <input id="sDead" type="range" min="0" max="10" step="0.5">
+          </label>
+          <label class="field"><span>Smoothing <b id="vSmooth"></b></span>
+            <input id="sSmooth" type="range" min="0" max="0.9" step="0.05">
+          </label>
+          <label class="switch"><span>Invert steering</span><input id="sInvert" type="checkbox"><i></i></label>
+          <div class="actions"><button id="recenter">Re-centre steering</button></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Feel</h3>
+        <div class="row-box">
+          <label class="switch"><span>Vibrate on press</span><input id="sHaptic" type="checkbox"><i></i></label>
+          <label class="switch"><span>Game rumble<em>Android</em></span><input id="sRumble" type="checkbox"><i></i></label>
+        </div>
       </div>
     </div>
   </div>

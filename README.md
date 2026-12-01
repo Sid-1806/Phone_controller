@@ -45,6 +45,19 @@ steering linearity 0, steering saturation 0** (or the lowest), throttle/brake
 deadzone 0. Then tune feel in the app's ⚙ menu: lower **Steering range** =
 more sensitive, higher **Steering curve** = calmer near the centre.
 
+## Build your own layout
+
+Tap **New layout** on the start screen (or ⚙ → **New**). In the builder:
+
+- **Add**: pick any Xbox button, trigger, stick, d-pad arrow, tilt wheel or pedal.
+- **Drag** to move (snaps to a grid). Select a control to **resize (− / +)**,
+  **rename** it or **delete** it.
+- Tap empty space to move the toolbar between top and bottom.
+
+Customising a built-in layout automatically saves it as your own copy
+("My Football"), so the originals are always there. Use ⚙ → **Duplicate**,
+**Rename** and **Delete** to manage your layouts. Layouts are saved on the phone.
+
 ## With a real controller
 
 - Your Xbox controller = Player 1, phone = Player 2 (shown in the status bar).
