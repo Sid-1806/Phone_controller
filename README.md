@@ -1,18 +1,52 @@
 # Phone Controller
 
-Use your phone as an Xbox controller for PC games (FIFA / EA FC, F1, …).
-Your phone shows up in Windows as a **virtual Xbox 360 controller**, so it works
-next to your real controller as Player 2.
+Use your phone as a game controller for your computer.
 
-## One-time setup
+- **Windows:** your phone shows up as a **virtual Xbox 360 controller**, so it works
+  in any controller game (FIFA / EA FC, F1, …) and next to a real controller as Player 2.
+- **macOS:** your phone drives the **keyboard and mouse** (see [macOS](#macos) below).
+
+## One-time setup (Windows)
 
 1. Install Python 3.10+ (tick "Add to PATH").
 2. Double-click **`setup.bat`**. A **ViGEmBus** driver installer pops up. Click through it.
 3. The first time the server starts, Windows Firewall asks about Python. Allow it on **Private networks**.
 
+## macOS
+
+macOS doesn't allow apps to create a virtual game controller (that needs a
+system driver signed with special Apple permission), so on a Mac the phone
+sends **keyboard and mouse** input instead. That works in any game that
+supports keyboard + mouse.
+
+**Setup (once):**
+
+1. Install Python 3.10+ from python.org (or `brew install python`).
+2. In Terminal, in this folder: `bash setup.sh`
+3. **System Settings → Privacy & Security → Accessibility**: turn on the app you run
+   the server from (Terminal, iTerm, VS Code…). Without this, key presses can't
+   reach games. If macOS asks about incoming network connections for Python, allow it.
+
+**Play:** `bash start.sh`, then connect the phone exactly as below.
+
+**Default keys** (change them in `mac_keymap.json`, then restart the server):
+
+| Phone | Mac | Phone | Mac |
+|---|---|---|---|
+| Left stick | W A S D | A | Space |
+| Right stick | Mouse (camera) | B | C |
+| RT | Left click | X | E |
+| LT | Right click | Y | F |
+| LB / RB | Q / R | L3 / R3 | Shift / V |
+| View / Menu | Tab / Esc | D-pad | 1 2 3 4 |
+
+Set `"right_stick_mouse": false` to make the right stick press arrow keys
+instead. Sticks are digital on a Mac (a key is either down or up), and tilt
+steering presses A / D.
+
 ## Playing
 
-1. Double-click **`start.bat`**. It prints a link and a QR code (also saved as `qr.png`).
+1. Double-click **`start.bat`** (Windows) or run **`bash start.sh`** (macOS). It prints a link and a QR code (also saved as `qr.png`).
 2. Phone and PC must be on the **same Wi-Fi**. Scan the QR code / open the link.
 3. You'll see a security warning (the certificate is self-signed). Tap **Advanced → Proceed**.
    HTTPS is needed so the browser allows the tilt sensor and keeps the screen on.

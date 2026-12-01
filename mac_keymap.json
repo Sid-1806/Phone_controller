@@ -1,0 +1,35 @@
+{
+  "_help": "macOS only. Each controller input -> a key. Use a single character ('w', '1'), a special key name (space, shift, ctrl, alt, cmd, tab, esc, enter, backspace, up, down, left, right, f1..f12) or a mouse button (mouse_left, mouse_right, mouse_middle). Leave empty to ignore. Restart the server after editing.",
+
+  "LS_UP": "w",
+  "LS_DOWN": "s",
+  "LS_LEFT": "a",
+  "LS_RIGHT": "d",
+
+  "right_stick_mouse": true,
+  "mouse_speed": 22,
+  "RS_UP": "up",
+  "RS_DOWN": "down",
+  "RS_LEFT": "left",
+  "RS_RIGHT": "right",
+
+  "A": "space",
+  "B": "c",
+  "X": "e",
+  "Y": "f",
+  "LB": "q",
+  "RB": "r",
+  "LT": "mouse_right",
+  "RT": "mouse_left",
+  "L3": "shift",
+  "R3": "v",
+  "BACK": "tab",
+  "START": "esc",
+  "DPAD_UP": "1",
+  "DPAD_DOWN": "2",
+  "DPAD_LEFT": "3",
+  "DPAD_RIGHT": "4",
+
+  "stick_threshold": 0.4,
+  "trigger_threshold": 0.3
+}

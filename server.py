@@ -1,10 +1,11 @@
 """Phone-as-controller server.
 
-Serves the phone web app over HTTPS and turns each connected phone into a
-virtual Xbox 360 controller (via ViGEmBus / vgamepad).
+Serves the phone web app over HTTPS and turns each connected phone into:
+  - Windows: a virtual Xbox 360 controller (ViGEmBus / vgamepad)
+  - macOS:   keyboard + mouse input (see mac_keymap.json)
 
 Run:  python server.py            (normal)
-      python server.py --dry-run  (no virtual pad, just logs input - for testing)
+      python server.py --dry-run  (no output device, just logs input - for testing)
 """
 
 import argparse
@@ -16,10 +17,13 @@ import os
 import socket
 import sys
 import ssl
+import subprocess
 import time
 from pathlib import Path
 
 from aiohttp import web, WSMsgType
+
+import backends
 
 ROOT = Path(__file__).parent
 STATIC = ROOT / "static"
@@ -104,6 +108,8 @@ def print_qr(url: str) -> None:
         qr.make_image().save(ROOT / "qr.png")
         if os.name == "nt":
             os.startfile(ROOT / "qr.png")  # pop the QR up on screen
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(ROOT / "qr.png")])
         print(" (QR code also opened as qr.png)")
     except Exception as e:
         print(f" (could not save qr.png: {e} - run: pip install pillow)")
@@ -121,31 +127,20 @@ def clamp(v, lo=-1.0, hi=1.0) -> float:
 # Virtual pad wrapper
 # --------------------------------------------------------------------------- #
 class Pad:
-    """One virtual Xbox 360 controller."""
+    """One phone's controller: input smoothing + the OS output backend."""
 
-    def __init__(self, dry_run: bool, on_feedback, loop=None):
+    def __init__(self, dry_run: bool, on_feedback, loop=None, backend_cls=None):
         self.dry = dry_run
-        self.on_feedback = on_feedback  # called (from any thread) with dict
         self.loop = loop
-        self.pad = None
         self.want = (0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)  # latest state from the phone
         self.down_at = {}                               # bit -> time it was pressed
         self.prev_down = 0
         self.timer = None
-        if not dry_run:
-            import vgamepad as vg
-            self.pad = vg.VX360Gamepad()
-            # Rumble / player-LED feedback is a bonus; never fail the pad over it.
-            def notify(client, target, large_motor, small_motor, led_number, user_data):
-                self._notify(client, target, large_motor, small_motor, led_number, user_data)
-            try:
-                self.pad.register_notification(notify)
-            except Exception as e:
-                print(f"\n(rumble feedback unavailable: {e})")
         self.last = None
-
-    def _notify(self, client, target, large_motor, small_motor, led_number, user_data):
-        self.on_feedback({"t": "fb", "large": large_motor, "small": small_motor, "player": led_number + 1})
+        self.out = None
+        if not dry_run:
+            cls = backend_cls or backends.default_backend()
+            self.out = cls(on_feedback, loop)
 
     def apply(self, s: dict) -> None:
         self.want = (
@@ -198,12 +193,7 @@ class Pad:
             print(f"\r btn={b:04x} L=({lx:+.2f},{ly:+.2f}) R=({rx:+.2f},{ry:+.2f}) "
                   f"LT={lt:.2f} RT={rt:.2f}   ", end="", flush=True)
             return
-        self.pad.report.wButtons = b
-        self.pad.left_joystick_float(lx, ly)
-        self.pad.right_joystick_float(rx, ry)
-        self.pad.left_trigger_float(lt)
-        self.pad.right_trigger_float(rt)
-        self.pad.update()
+        self.out.write(state)
 
     def neutral(self) -> None:
         self.apply({})
@@ -214,13 +204,9 @@ class Pad:
         self.down_at.clear()
         self.want = (0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         self._write(self.want)
-        if self.pad is not None:
-            try:
-                self.pad.unregister_notification()
-            except Exception:
-                pass
-            del self.pad
-            self.pad = None
+        if self.out is not None:
+            self.out.close()
+            self.out = None
 
 
 # --------------------------------------------------------------------------- #
@@ -233,13 +219,13 @@ async def ws_handler(request: web.Request) -> web.WebSocketResponse:
     loop = asyncio.get_running_loop()
     peer = request.remote
 
-    def feedback(msg):  # may run on a ViGEm thread
+    def feedback(msg):  # may run on a driver thread
         loop.call_soon_threadsafe(lambda: (not ws.closed) and asyncio.ensure_future(ws.send_json(msg)))
 
     try:
         pad = Pad(app["dry_run"], feedback, loop)
     except Exception as e:
-        await ws.send_json({"t": "error", "msg": f"Could not create virtual controller: {e}"})
+        await ws.send_json({"t": "error", "msg": f"Could not create the controller output: {e}"})
         await ws.close()
         return ws
 
@@ -287,11 +273,9 @@ def main():
     args = ap.parse_args()
 
     if not args.dry_run:
-        try:
-            import vgamepad  # noqa: F401
-        except Exception as e:
-            print("ERROR: vgamepad / ViGEmBus not available:", e)
-            print("Run setup.bat (installs the ViGEmBus driver), or use --dry-run to test.")
+        err = backends.check_backend()
+        if err:
+            print("ERROR:", err)
             return
 
     ip = lan_ip()
@@ -308,7 +292,11 @@ def main():
 
     url = f"https://{ip}:{args.port}/"
     print("=" * 60)
-    print(" Phone Controller server" + ("  [DRY RUN]" if args.dry_run else ""))
+    mode = "DRY RUN" if args.dry_run else ("keyboard + mouse" if sys.platform == "darwin" else "Xbox controller")
+    print(f" Phone Controller server  [{mode}]")
+    if sys.platform == "darwin" and not args.dry_run:
+        print(" macOS: allow your terminal in System Settings > Privacy & Security >")
+        print("        Accessibility, or key presses won't reach games. Keys: mac_keymap.json")
     print(f" On your phone (same Wi-Fi) open:  {url}")
     print(" First time: tap 'Advanced' -> 'Proceed' on the security warning.")
     print("=" * 60)

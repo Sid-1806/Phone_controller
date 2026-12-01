@@ -1,4 +1,7 @@
 aiohttp>=3.9
-vgamepad>=0.1.0
 qrcode[pil]>=7.4
 cryptography>=42
+# Windows: virtual Xbox controller (installs the ViGEmBus driver)
+vgamepad>=0.1.0; sys_platform == "win32"
+# macOS: keyboard + mouse output (pulls in pyobjc Quartz)
+pynput>=1.7.6; sys_platform == "darwin"
