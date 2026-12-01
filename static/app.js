@@ -12,6 +12,30 @@ const BTN = {
 // pedals use left/top/width/height instead).
 // --------------------------------------------------------------------------
 const LAYOUTS = {
+  // Standard gamepad: every Xbox control, positioned like a real pad, for any
+  // game. Fixed sticks (like real thumbsticks); slide between A/B/X/Y.
+  pad: [
+    { type: 'trig', axis: 'lt', label: 'LT', x: 9, y: 9, w: '15vw', h: '12vh' },
+    { type: 'btn', bit: BTN.LB, label: 'LB', x: 25, y: 9, w: '14vw', h: '12vh', cls: 'rect' },
+    { type: 'btn', bit: BTN.RB, label: 'RB', x: 75, y: 9, w: '14vw', h: '12vh', cls: 'rect' },
+    { type: 'trig', axis: 'rt', label: 'RT', x: 91, y: 9, w: '15vw', h: '12vh' },
+    { type: 'btn', bit: BTN.LS, label: 'L3', x: 30, y: 25, w: '9vh', h: '9vh', cls: 'small' },
+    { type: 'btn', bit: BTN.BACK, label: '⧉', x: 42, y: 25, w: '9vh', h: '9vh', cls: 'small' },
+    { type: 'btn', bit: BTN.START, label: '☰', x: 58, y: 25, w: '9vh', h: '9vh', cls: 'small' },
+    { type: 'btn', bit: BTN.RS, label: 'R3', x: 70, y: 25, w: '9vh', h: '9vh', cls: 'small' },
+    { type: 'stick', axes: ['lx', 'ly'], floating: false, box: [2, 30, 34, 68], label: 'L' },
+    // d-pad
+    { type: 'btn', bit: BTN.UP, label: '▲', x: 44, y: 49, w: '11vh', h: '11vh', cls: 'rect small', slide: true },
+    { type: 'btn', bit: BTN.LEFT, label: '◀', x: 38, y: 62, w: '11vh', h: '11vh', cls: 'rect small', slide: true },
+    { type: 'btn', bit: BTN.RIGHT, label: '▶', x: 50, y: 62, w: '11vh', h: '11vh', cls: 'rect small', slide: true },
+    { type: 'btn', bit: BTN.DOWN, label: '▼', x: 44, y: 75, w: '11vh', h: '11vh', cls: 'rect small', slide: true },
+    { type: 'stick', axes: ['rx', 'ry'], floating: false, box: [53, 50, 19, 48], label: 'R' },
+    // face buttons
+    { type: 'btn', bit: BTN.Y, label: 'Y', x: 86, y: 32, w: '17vh', h: '17vh', cls: 'y', slide: true },
+    { type: 'btn', bit: BTN.X, label: 'X', x: 77.5, y: 53, w: '17vh', h: '17vh', cls: 'x', slide: true },
+    { type: 'btn', bit: BTN.B, label: 'B', x: 94.5, y: 53, w: '17vh', h: '17vh', cls: 'b', slide: true },
+    { type: 'btn', bit: BTN.A, label: 'A', x: 86, y: 74, w: '17vh', h: '17vh', cls: 'a', slide: true },
+  ],
   // Football, PES / eFootball mobile "Classic" style: floating stick on the
   // left; Pass / Shoot / Through / Cross grouped in the bottom-right corner
   // with a held DASH button beside Pass. Hold Dash and slide your thumb onto

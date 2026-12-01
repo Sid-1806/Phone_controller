@@ -36,10 +36,11 @@
       <h1>Phone Controller</h1>
       <p>Pick a layout, then tap Start.</p>
       <div class="choices">
+        <button data-layout="pad">🎮 Gamepad</button>
         <button data-layout="fifa">⚽ Football</button>
-        <button data-layout="f1">🏎 Racing (tilt)</button>
+        <button data-layout="f1">🏎 Racing</button>
       </div>
-      <p class="hint">Racing: hold the phone like a steering wheel. Tap the wheel in the middle to re-centre.</p>
+      <p class="hint">Gamepad: a full Xbox controller for any game. Racing: hold the phone like a steering wheel; tap the wheel to re-centre.</p>
     </div>
   </div>
 
@@ -47,7 +48,7 @@
     <div class="card">
       <h2>Settings</h2>
       <label>Layout
-        <select id="sLayout"><option value="fifa">Football</option><option value="f1">Racing (tilt)</option></select>
+        <select id="sLayout"><option value="pad">Gamepad (all games)</option><option value="fifa">Football</option><option value="f1">Racing (tilt)</option></select>
       </label>
       <p class="hint">Football</p>
       <label>Dash button

@@ -23,6 +23,10 @@ Tip: in Chrome's menu choose **Add to Home screen** for a fullscreen app icon.
 
 ## Layouts
 
+**Gamepad (all games):** a full Xbox controller with both sticks, A/B/X/Y,
+LB/RB, LT/RT, d-pad, View/Menu and L3/R3 stick clicks, laid out like a real pad.
+Use it for any game that supports an Xbox controller.
+
 **Football (PES / eFootball mobile "Classic" style):** floating move stick on the
 left; Pass, Shoot, Through and Cross grouped bottom-right with a held **Dash**
 button next to Pass. Hold Dash and slide your thumb onto Pass or Shoot to do
