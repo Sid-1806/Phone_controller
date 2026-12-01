@@ -1,0 +1,4 @@
+aiohttp>=3.9
+vgamepad>=0.1.0
+qrcode[pil]>=7.4
+cryptography>=42
