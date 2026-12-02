@@ -1,5 +1,7 @@
 'use strict';
 
+const APP_VERSION = '1.7';
+
 // Xbox 360 button bits (XUSB)
 const BTN = {
   UP: 0x0001, DOWN: 0x0002, LEFT: 0x0004, RIGHT: 0x0008,
@@ -67,10 +69,10 @@ const LAYOUTS = {
     { type: 'stick', axes: ['rx', 'ry'], floating: false, box: [44, 60, 16, 38], label: 'Skills' },
     { type: 'btn', bit: BTN.LB, label: 'Switch', sub: 'LB', x: 70, y: 56, w: '15vh', h: '15vh', cls: 'lb', slide: true },
     { type: 'btn', bit: BTN.Y, label: 'Through', sub: 'Keeper', x: 82, y: 52, w: '18vh', h: '18vh', cls: 'y', slide: true },
-    { type: 'btn', bit: BTN.X, label: 'Cross', sub: 'Slide', x: 93, y: 47, w: '18vh', h: '18vh', cls: 'x', slide: true },
+    { type: 'btn', bit: BTN.B, label: 'Cross', sub: 'Tackle', x: 93, y: 47, w: '18vh', h: '18vh', cls: 'b', slide: true },
     { type: 'trig', axis: 'rt', latch: true, label: 'Dash', sub: 'RT', x: 67, y: 80, w: '17vh', h: '17vh', cls: 'round', slide: true },
     { type: 'btn', bit: BTN.A, label: 'Pass', sub: 'Contain', x: 80, y: 78, w: '21vh', h: '21vh', cls: 'a', slide: true },
-    { type: 'btn', bit: BTN.B, label: 'Shoot', sub: 'Tackle', x: 92.5, y: 72, w: '21vh', h: '21vh', cls: 'b', slide: true },
+    { type: 'btn', bit: BTN.X, label: 'Shoot', sub: 'Slide', x: 92.5, y: 72, w: '21vh', h: '21vh', cls: 'x', slide: true },
   ],
   // Racing: hold like a wheel, thumbs on the pedals. Touch = full, slide
   // down to ease off. F1 25 default Xbox mapping for the buttons.
@@ -140,7 +142,7 @@ const AXIS_NAME = { lt: 'LT', rt: 'RT' };
 // --------------------------------------------------------------------------
 const DEFAULTS = {
   layout: 'fifa', range: 40, dead: 1.5, smooth: 0.35, curve: 1.3, invert: false, haptic: true, rumble: true,
-  sprintMode: 'hold', stickSprint: true, pedalMode: 'slide', v: 2, userLayouts: {},
+  sprintMode: 'hold', stickSprint: true, sprintStyle: 'controlled', pedalMode: 'slide', v: 2, userLayouts: {},
 };
 const cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('pc-cfg') || '{}'));
 const saveCfg = () => localStorage.setItem('pc-cfg', JSON.stringify(cfg));
@@ -151,6 +153,17 @@ if (cfg.v !== 2) {          // v2: PES-style football layout - old tweaks don't 
   saveCfg();
 }
 cfg.userLayouts = cfg.userLayouts || {};
+if (!cfg.fcButtonsFixed) {  // Shoot is X and Cross is B in EA FC: fix saved copies
+  for (const l of Object.values(cfg.userLayouts)) {
+    for (const c of l.controls) {
+      if (c.type !== 'btn') continue;
+      if (c.label === 'Shoot' && c.bit === BTN.B) Object.assign(c, { bit: BTN.X, sub: 'Slide', cls: (c.cls || '').replace(/\bb\b/, 'x') });
+      else if (c.label === 'Cross' && c.bit === BTN.X) Object.assign(c, { bit: BTN.B, sub: 'Tackle', cls: (c.cls || '').replace(/\bx\b/, 'b') });
+    }
+  }
+  cfg.fcButtonsFixed = true;
+  saveCfg();
+}
 
 const isUser = (id) => !!cfg.userLayouts[id];
 const layoutExists = (id) => isUser(id) || !!LAYOUTS[id];
@@ -306,7 +319,8 @@ function setLabel(d, c) {
   }
 }
 
-// Triggers can be held by several sources (button + stick-push sprint)
+// Triggers and buttons can be held by several sources at once (e.g. the RB
+// button AND stick-push sprint); they only release when every source lets go.
 const holds = { lt: new Set(), rt: new Set() };
 function hold(axis, src, on) {
   const had = holds[axis].has(src);
@@ -315,6 +329,26 @@ function hold(axis, src, on) {
   state[axis] = holds[axis].size ? 1 : 0;
   markDirty();
 }
+const bitHolds = new Map(); // button bit -> Set of sources
+function holdBit(bit, src, on) {
+  let s = bitHolds.get(bit);
+  if (!s) bitHolds.set(bit, (s = new Set()));
+  if (on === s.has(src)) return;
+  on ? s.add(src) : s.delete(src);
+  state.b = s.size ? (state.b | bit) : (state.b & ~bit);
+  markDirty();
+}
+
+// Football sprint. EA FC: RT = full sprint (knocks the ball ahead),
+// RB = Controlled Sprint (keeps the ball close). Default: controlled.
+const sprintIsControlled = () => cfg.sprintStyle !== 'full';
+function sprintHold(src, on) {
+  if (sprintIsControlled()) holdBit(BTN.RB, 'sprint-' + src, on);
+  else hold('rt', 'sprint-' + src, on);
+}
+const sprintHeld = (src) => (sprintIsControlled()
+  ? (bitHolds.get(BTN.RB) || new Set()).has('sprint-' + src)
+  : holds.rt.has('sprint-' + src));
 
 // Track each finger on the element it started on.
 function onTouch(d, { down, move, up }) {
@@ -380,27 +414,35 @@ function makeButton(c) {
   d._c = c;
   place(d, c);
   pressable(d,
-    () => { state.b |= c.bit; markDirty(); },
-    () => { state.b &= ~c.bit; markDirty(); });
+    () => holdBit(c.bit, 'btn' + c.i, true),
+    () => holdBit(c.bit, 'btn' + c.i, false));
   wire(d);
 }
 
 let latchEl = null;
 function setLatch(on) {
-  hold('rt', 'latch', on);
+  sprintHold('latch', on);
   if (latchEl) latchEl.classList.toggle('on', on);
 }
 function makeTrigger(c) {
   const d = el('ctl btn ' + (c.cls === 'round' ? 'trig' : 'rect trig'), pad);
   d._c = c;
   place(d, c);
-  if (c.latch && cfg.sprintMode === 'toggle') {
-    // Tap = sprint stays on. Ends when you tap again or let go of the move stick.
-    latchEl = d;
-    setLabel(d, Object.assign({}, c, { sub: (c.sub || '') + ' · tap' }));
-    d._press = () => { setLatch(!holds.rt.has('latch')); tick(); };
-    d._release = () => {};
-    onTouch(d, { down: () => d._press() });
+  if (c.latch) {
+    // the football Dash button: follows the sprint style setting
+    const sub = sprintIsControlled() ? 'RB' : 'RT';
+    if (cfg.sprintMode === 'toggle') {
+      // Tap = sprint stays on. Ends when you tap again or let go of the move stick.
+      latchEl = d;
+      setLabel(d, Object.assign({}, c, { sub: sub + ' · tap' }));
+      d._press = () => { setLatch(!sprintHeld('latch')); tick(); };
+      d._release = () => {};
+      onTouch(d, { down: () => d._press() });
+      return;
+    }
+    setLabel(d, Object.assign({}, c, { sub }));
+    pressable(d, () => sprintHold('btn' + c.i, true), () => sprintHold('btn' + c.i, false));
+    wire(d);
     return;
   }
   setLabel(d, c);
@@ -442,7 +484,7 @@ function makeStick(c) {
       const sprinting = was ? len > radius * 0.9 : len > radius * 1.2;
       if (sprinting && !was) tick();
       zone.classList.toggle('sprint', sprinting);
-      hold('rt', 'stick', sprinting);
+      sprintHold('stick', sprinting);
     }
     if (len > radius) { dx *= radius / len; dy *= radius / len; }
     put(knob, ox + dx, oy + dy);
@@ -467,7 +509,7 @@ function makeStick(c) {
       if (e.pointerId !== id) return;
       id = null;
       zone.classList.remove('active', 'sprint');
-      if (c.sprint) { hold('rt', 'stick', false); setLatch(false); }
+      if (c.sprint) { sprintHold('stick', false); setLatch(false); }
       state[c.axes[0]] = 0; state[c.axes[1]] = 0;
       reset(); markDirty();
     },
@@ -523,7 +565,7 @@ function build() {
   resetters.clear();
   wheelEl = null;
   for (const k in state) state[k] = 0;
-  holds.lt.clear(); holds.rt.clear();
+  holds.lt.clear(); holds.rt.clear(); bitHolds.clear();
   latchEl = null;
   const list = controls();
   list.forEach((c, i) => {
@@ -846,6 +888,8 @@ function syncSettings() {
   $('sSmooth').value = cfg.smooth; $('vSmooth').textContent = cfg.smooth;
   $('sCurve').value = cfg.curve; $('vCurve').textContent = cfg.curve;
   $('sSprintMode').value = cfg.sprintMode; $('sStickSprint').checked = cfg.stickSprint;
+  $('sSprintStyle').value = cfg.sprintStyle;
+  $('version').textContent = `Version ${APP_VERSION} · football sprint sends ${sprintIsControlled() ? 'RB (controlled)' : 'RT (full speed)'}`;
   $('sPedal').value = cfg.pedalMode;
   $('sInvert').checked = cfg.invert; $('sHaptic').checked = cfg.haptic; $('sRumble').checked = cfg.rumble;
 }
@@ -890,7 +934,7 @@ $('eReset').addEventListener('click', () => {
 $('eDone').addEventListener('click', closeEditor);
 
 $('sLayout').addEventListener('change', (e) => useLayout(e.target.value));
-for (const [id, key] of [['sSprintMode', 'sprintMode'], ['sPedal', 'pedalMode']]) {
+for (const [id, key] of [['sSprintMode', 'sprintMode'], ['sSprintStyle', 'sprintStyle'], ['sPedal', 'pedalMode']]) {
   $(id).addEventListener('change', (e) => { cfg[key] = e.target.value; saveCfg(); build(); });
 }
 $('sStickSprint').addEventListener('change', (e) => { cfg.stickSprint = e.target.checked; saveCfg(); });

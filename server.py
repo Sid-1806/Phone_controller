@@ -263,7 +263,23 @@ async def ws_handler(request: web.Request) -> web.WebSocketResponse:
 
 
 async def index(request):
-    return web.FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+    # stamp app.js / style.css with their modified time, so a phone that
+    # cached an old copy is forced to download the new one after an update
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    for name in ("app.js", "style.css"):
+        stamp = int((STATIC / name).stat().st_mtime)
+        html = html.replace(f'"{name}"', f'"{name}?v={stamp}"')
+    return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+@web.middleware
+async def no_stale_files(request, handler):
+    """Phones (iOS Safari especially) keep serving old copies of app.js/style.css
+    after an update. Make them re-check with the server on every load."""
+    resp = await handler(request)
+    if isinstance(resp, web.StreamResponse) and request.path != "/ws":
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
 
 
 def main():
@@ -283,7 +299,7 @@ def main():
     ssl_ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
     ssl_ctx.load_cert_chain(cert, key)
 
-    app = web.Application()
+    app = web.Application(middlewares=[no_stale_files])
     app["dry_run"] = args.dry_run
     app["pads"] = set()
     app.router.add_get("/", index)
